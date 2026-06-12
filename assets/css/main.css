@@ -220,6 +220,10 @@ main {
   }
 }
 
+h1 .splash {
+  display: inline;
+}
+
 h1 {
   text-align: center;
 }
@@ -332,6 +336,41 @@ footer {
 @media (max-width: 800px) {
   #socialicons {
     align-self: auto;
+  }
+}
+
+.footer-icons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 3rem 3em 10em;
+
+  a {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    transition: transform 200ms var(--smooth-ease);
+
+    svg {
+      width: 32px;
+      height: 32px;
+    }
+
+    path {
+      fill: var(--light1);
+      transition: fill 200ms var(--smooth-ease);
+    }
+
+    &:hover {
+      transform: scale(1.5);
+      transition-timing-function: var(--bounce-ease);
+
+      path {
+        transition-timing-function: var(--bounce-ease);
+      }
+    }
   }
 }
 
