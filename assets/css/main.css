@@ -90,6 +90,10 @@
     --icon-hover:   var(--light3);
     --icon-active:  var(--light5);
   }
+
+  #socialicons li a:hover {
+    --accent: var(--blue3);
+  }
 }
 
 /* FONTS */
@@ -182,6 +186,8 @@ main {
 }
 
 .splash {
+  display: block;
+
   img {
     display: inline-block;
     width: 256px;
@@ -243,46 +249,89 @@ footer {
   }
 }
 
-#socialicons {
-  width: 60vw;
-  margin: 0 auto;
-  padding: 5rem 0 10rem;
+.page-content {
+  padding: 2rem;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
+  gap: 3rem;
 
-  @media (min-width: 800px) {
-    width: auto;
+  @media (max-width: 800px) {
+    flex-direction: column;
   }
+}
 
-  a.socials {
-    display: inline-block;
-    width: 32px;
-    height: 32px;
-    transition: transform 200ms var(--smooth-ease);
-    margin: 1rem;
+.bio-column {
+  flex: 2;
+}
 
-    path {
-      fill: var(--dark1);
-      transition: fill 200ms var(--smooth-ease);
-    }
+#socialicons {
+  flex: 1;
+  align-self: flex-end;
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 
-    &:hover {
-      cursor: pointer;
-      transform: scale(2);
-      transition-timing-function: var(--bounce-ease);
+  li {
+    margin: 0;
 
-      path {
-        fill: var(--light3);
-        transition-timing-function: var(--bounce-ease);
+    a {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: inherit;
+      background: var(--bg-secondary);
+      border-radius: var(--radius);
+      padding: 0.6rem 0.75rem;
+      box-shadow: 0 0 0 0 var(--accent), 0 2px 8px rgba(0,0,0,0.15);
+      transition: box-shadow 200ms cubic-bezier(.17,.89,.32,1.28);
+
+      &:hover {
+        background: var(--accent);
+        box-shadow: 0 0 0 4px var(--accent), 0 2px 8px rgba(0,0,0,0.15);
+        color: var(--light1);
+
+        svg {
+          fill: var(--light1);
+        }
+
+        .text {
+          color: var(--light1);
+
+          .label, .desc { color: var(--light1); }
+        }
+      }
+
+      svg {
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+        fill: var(--accent);
+      }
+
+      .text {
+        display: flex;
+        flex-direction: column;
+
+        .label {
+          font-weight: 700;
+          font-size: 0.875rem;
+        }
+
+        .desc {
+          font-size: 0.75rem;
+          color: var(--fg-secondary);
+        }
       }
     }
+  }
+}
 
-    &:active path {
-      fill: var(--light5);
-    }
+@media (max-width: 800px) {
+  #socialicons {
+    align-self: auto;
   }
 }
 
