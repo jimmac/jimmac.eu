@@ -256,11 +256,8 @@ footer {
 .page-content {
   padding: 2rem;
   display: flex;
-  gap: 3rem;
-
-  @media (max-width: 800px) {
-    flex-direction: column;
-  }
+  flex-direction: column;
+  gap: 2rem;
 }
 
 .bio-column {
@@ -268,14 +265,17 @@ footer {
 }
 
 #socialicons {
-  flex: 1;
-  align-self: flex-end;
   list-style: none;
   margin: 0;
-  padding: 0.5rem 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+
+  @media (min-width: 800px) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  }
 
   li {
     margin: 0;
@@ -318,6 +318,8 @@ footer {
       .text {
         display: flex;
         flex-direction: column;
+        min-width: 0;
+        overflow: hidden;
 
         .label {
           font-weight: 700;
@@ -327,15 +329,12 @@ footer {
         .desc {
           font-size: 0.75rem;
           color: var(--fg-secondary);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
       }
     }
-  }
-}
-
-@media (max-width: 800px) {
-  #socialicons {
-    align-self: auto;
   }
 }
 
