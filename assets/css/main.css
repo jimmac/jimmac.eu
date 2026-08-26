@@ -301,6 +301,11 @@ footer {
           fill: var(--light1);
         }
 
+        svg.stroke-icon {
+          fill: none;
+          stroke: var(--light1);
+        }
+
         .text {
           color: var(--light1);
 
@@ -313,6 +318,11 @@ footer {
         height: 24px;
         flex-shrink: 0;
         fill: var(--accent);
+      }
+
+      svg.stroke-icon {
+        fill: none;
+        stroke: var(--accent);
       }
 
       .text {
