@@ -406,20 +406,61 @@ section.backburner {
     background-color: var(--grid-bg);
   }
 
-  img:nth-child(odd) {
+  img:nth-child(odd),
+  .icon:nth-child(odd) {
     background-color: var(--grid-bg-alt);
   }
 
   @media (min-width: 800px) {
-    img:nth-child(odd) {
+    img:nth-child(odd),
+    .icon:nth-child(odd) {
       background-color: var(--grid-bg);
     }
 
     img:nth-child(8n+1),
     img:nth-child(8n+3),
     img:nth-child(8n+6),
-    img:nth-child(8n+8) {
+    img:nth-child(8n+8),
+    .icon:nth-child(8n+1),
+    .icon:nth-child(8n+3),
+    .icon:nth-child(8n+6),
+    .icon:nth-child(8n+8) {
       background-color: var(--grid-bg-alt);
+    }
+  }
+
+  .icon {
+    position: relative;
+    display: block;
+
+    /* diagonal shine, masked to the icon silhouette */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 20%;
+      pointer-events: none;
+      background-image: linear-gradient(45deg,
+        transparent 44%,
+        rgb(255 255 255 / 0.55) 47.5%,
+        rgb(255 255 255 / 0.95) 50%,
+        rgb(255 255 255 / 0.55) 52.5%,
+        transparent 56%);
+      background-size: 300% 300%;
+      /* parked off the silhouette; the sweep crosses perpendicular to the band */
+      background-position: 0% 100%;
+      mask-image: var(--icon);
+      mask-size: contain;
+      mask-repeat: no-repeat;
+      mask-position: center;
+      /* blend into the icon rather than sitting on top of it */
+      mix-blend-mode: overlay;
+      opacity: 0;
+    }
+
+    /* one sweep per hover, then back to the plain icon */
+    &:hover::after {
+      opacity: 1;
+      animation: icon-shine 300ms linear;
     }
   }
 
@@ -441,5 +482,16 @@ section.backburner {
       grid-column: span 2;
       background-color: transparent;
     }
+  }
+}
+
+/* a ray of light crossing the icon */
+@keyframes icon-shine {
+  from {
+    background-position: 0% 100%;
+  }
+
+  to {
+    background-position: 100% 0%;
   }
 }
