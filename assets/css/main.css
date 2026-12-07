@@ -377,6 +377,16 @@ footer {
   flex: 2;
 }
 
+/* hero: keep the role tight to the name, separate it from the bio */
+.bio-column h1 {
+  margin-block-end: 1rem;
+}
+
+.bio-column h2.title {
+  font-size: 1.125rem;
+  margin-block-end: 3.5rem;
+}
+
 section.intro, section.backburner {
   max-width: 600px;
   margin: 2rem auto 2rem;
