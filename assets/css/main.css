@@ -438,17 +438,17 @@ section.backburner {
       background-color: var(--grid-bg);
     }
 
-    /* checkerboard by grid position. the full-width video takes a whole
-       row and shifts the phase of every cell after it, so the icons
-       before and after it need different selector sets */
+    /* checkerboard by grid position. the two half-width mockups take a
+       whole row and shift the phase of every cell after them, so the
+       icons before and after them need different selector sets */
     .icon:nth-child(8n+1):nth-child(-n+8),
     .icon:nth-child(8n+3):nth-child(-n+8),
     .icon:nth-child(8n+6):nth-child(-n+8),
     .icon:nth-child(8n+8):nth-child(-n+8),
-    .icon:nth-child(8n+3):nth-child(n+10),
-    .icon:nth-child(8n+5):nth-child(n+10),
-    .icon:nth-child(8n+6):nth-child(n+10),
-    .icon:nth-child(8n+8):nth-child(n+10) {
+    .icon:nth-child(8n+3):nth-child(n+11),
+    .icon:nth-child(8n+5):nth-child(n+11),
+    .icon:nth-child(8n):nth-child(n+11),
+    .icon:nth-child(8n+2):nth-child(n+11) {
       background-color: var(--grid-bg-alt);
     }
   }
@@ -511,6 +511,13 @@ section.backburner {
       grid-column: span 2;
       background-color: transparent;
     }
+  }
+
+  /* mockups sit in a sharp tile so their rounded corners have context */
+  .mockup {
+    background-color: var(--grid-bg-alt);
+    /* 32px at the 700px desktop tile width, scaling down on narrow cells */
+    padding: clamp(12px, 4.5714%, 32px);
   }
 }
 
