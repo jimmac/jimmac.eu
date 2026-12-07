@@ -192,8 +192,9 @@ main {
 
   img {
     display: inline-block;
-    width: 256px;
-    height: 256px;
+    width: min(256px, 100%);
+    height: auto;
+    aspect-ratio: 1;
     border-radius: 50%;
     border-style: solid;
     border-color: var(--border);
@@ -241,9 +242,11 @@ h2.title {
 footer {
   margin-top: auto;
   align-self: stretch;
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
+
+  /* full-bleed without 100vw's scrollbar overflow */
   background: var(--dark4);
+  box-shadow: 0 0 0 100vmax var(--dark4);
+  clip-path: inset(0 -100vmax);
 
   /* footer is always dark, so text needs light variants */
   --footer-fg:           var(--light1);
@@ -408,10 +411,15 @@ section.backburner {
 .thegrid {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
   gap: 0;
   justify-content: stretch;
   align-items: center;
+
+  /* stop replaced items from using their intrinsic width as a min */
+  > * {
+    min-width: 0;
+  }
 
   @media (min-width: 800px) {
     grid-template-columns: repeat(4, 1fr);
