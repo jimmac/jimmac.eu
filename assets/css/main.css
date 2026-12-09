@@ -192,18 +192,16 @@ main {
 
   img {
     display: inline-block;
-    width: min(256px, 100%);
+    width: min(224px, calc(100% - 32px));
     height: auto;
     aspect-ratio: 1;
     border-radius: 50%;
-    border-style: solid;
-    border-color: var(--border);
-    border-width: 16px;
+    box-shadow: 0 0 0 16px var(--border);
     transition: transform 200ms var(--smooth-ease),
-                border-width 200ms var(--smooth-ease);
+                box-shadow 200ms var(--smooth-ease);
 
     &:hover {
-      border-width: 2px;
+      box-shadow: 0 0 0 2px var(--border);
       transform: scale(1.1);
       transition-timing-function: var(--bounce-ease);
     }
