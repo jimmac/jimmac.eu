@@ -150,27 +150,37 @@ fn stat(label: &str, value: &str, unit: &str, sub: Option<&str>) -> String {
     s
 }
 
-fn render_html(year: i32, r: &Review) -> String {
+fn year_grid(year: i32, r: &Review, modifier: &str) -> String {
     let avg_pace = if r.distance_km > 0.0 { Some(r.time_min / r.distance_km) } else { None };
     let hours = r.time_min / 60.0;
     let best_month_name = r.best_month.map(|(m, _)| MONTH_NAMES[(m - 1) as usize]);
     let fastest_5k_sub = r.fastest_5k_min.map(|d| format!("{} /km", fmt_pace(d / 5.0)));
     let time_sub = format!("{} min total", r.time_min.round() as i64);
 
-    let mut stats = String::new();
-    stats.push_str(&stat("DISTANCE", &format!("{:.0}", r.distance_km), "km", None));
-    stats.push_str(&stat("RUNS", &r.runs.to_string(), "runs", None));
-    stats.push_str(&stat("TIME", &format!("{hours:.1}"), "hours", Some(&time_sub)));
-    stats.push_str(&stat("AVG PACE", &avg_pace.map(fmt_pace).unwrap_or_else(|| "—".into()), "min/km", None));
-    stats.push_str(&stat("LONGEST RUN", &format!("{:.1}", r.longest_run_km), "km", None));
-    stats.push_str(&stat("BIGGEST CLIMB", &format!("{:.0}", r.biggest_climb_m), "m", Some("elevation gained")));
-    stats.push_str(&stat("FASTEST 5K", &r.fastest_5k_min.map(fmt_duration).unwrap_or_else(|| "—".into()), "", fastest_5k_sub.as_deref()));
-    stats.push_str(&stat(
+    let mut rows = String::new();
+    rows.push_str(&stat("DISTANCE", &format!("{:.0}", r.distance_km), "km", None));
+    rows.push_str(&stat("RUNS", &r.runs.to_string(), "runs", None));
+    rows.push_str(&stat("TIME", &format!("{hours:.1}"), "hours", Some(&time_sub)));
+    rows.push_str(&stat("AVG PACE", &avg_pace.map(fmt_pace).unwrap_or_else(|| "—".into()), "min/km", None));
+    rows.push_str(&stat("LONGEST RUN", &format!("{:.1}", r.longest_run_km), "km", None));
+    rows.push_str(&stat("BIGGEST CLIMB", &format!("{:.0}", r.biggest_climb_m), "m", Some("elevation gained")));
+    rows.push_str(&stat("FASTEST 5K", &r.fastest_5k_min.map(fmt_duration).unwrap_or_else(|| "—".into()), "", fastest_5k_sub.as_deref()));
+    rows.push_str(&stat(
         "BEST MONTH",
         &r.best_month.map(|(_, km)| format!("{km:.0}")).unwrap_or_else(|| "—".into()),
         "km",
         best_month_name,
     ));
+
+    format!(
+        "<div class=\"run-year-group{modifier}\"><p class=\"run-year\">{year} <span class=\"run-year-sub\">{runs} runs · {km:.0} km</span></p><div class=\"run-stats\">{rows}</div></div>",
+        year = year,
+        runs = r.runs,
+        km = r.distance_km,
+    )
+}
+
+fn render_html(year: i32, r: &Review, prev_year: i32, p: &Review) -> String {
 
     let max_km = r.months.iter().cloned().fold(0.0_f64, f64::max).max(1.0);
     let best_idx = r.best_month.map(|(m, _)| (m - 1) as usize);
@@ -188,14 +198,13 @@ fn render_html(year: i32, r: &Review) -> String {
     }
 
     format!(
-        "<p class=\"run-year\">{year}</p>\n\
-         <p class=\"run-subtitle\">My running year — {runs} runs, {km:.0} km</p>\n\
-         <div class=\"run-stats\">{stats}</div>\n\
-         <p class=\"run-chart-label\">DISTANCE PER MONTH</p>\n\
-         <div class=\"run-chart\" role=\"img\" aria-label=\"Distance per month, {year}\">{bars}</div>",
+        "{current}\n\
+         <p class=\"run-chart-label\">DISTANCE PER MONTH — {year}</p>\n\
+         <div class=\"run-chart\" role=\"img\" aria-label=\"Distance per month, {year}\">{bars}</div>\n\
+         {previous}",
+        current = year_grid(year, r, ""),
+        previous = year_grid(prev_year, p, " run-year-group-prev"),
         year = year,
-        runs = r.runs,
-        km = r.distance_km,
     )
 }
 
@@ -206,7 +215,10 @@ fn main() -> Result<()> {
         .with_context(|| format!("opening {}", cli.db.display()))?;
     let runs = load_runs(&conn, year)?;
     let r = review(&runs);
-    println!("{}", render_html(year, &r));
+    let prev_year = year - 1;
+    let prev_runs = load_runs(&conn, prev_year)?;
+    let p = review(&prev_runs);
+    println!("{}", render_html(year, &r, prev_year, &p));
     eprintln!("running-tile: {year}: {} runs, {:.1} km", r.runs, r.distance_km);
     Ok(())
 }

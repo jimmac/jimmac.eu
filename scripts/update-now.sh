@@ -39,7 +39,7 @@ text = path.read_text()
 section = f"""  <!-- running:start -->
   <section class="running">
     <h2 class="title">Running</h2>
-    <p>I maintain my shitty body by running frequently&hellip; Here&rsquo;s how {year} is going &mdash; generated from my Apple Health data.</p>
+    <p>I maintain my shitty body by running frequently&hellip;</p>
 {fragment}
   </section>
   <!-- running:end -->"""
