@@ -157,20 +157,24 @@ fn year_grid(year: i32, r: &Review, modifier: &str) -> String {
     let fastest_5k_sub = r.fastest_5k_min.map(|d| format!("{} /km", fmt_pace(d / 5.0)));
     let time_sub = format!("{} min total", r.time_min.round() as i64);
 
-    let mut rows = String::new();
-    rows.push_str(&stat("DISTANCE", &format!("{:.0}", r.distance_km), "km", None));
-    rows.push_str(&stat("RUNS", &r.runs.to_string(), "runs", None));
-    rows.push_str(&stat("TIME", &format!("{hours:.1}"), "hours", Some(&time_sub)));
-    rows.push_str(&stat("AVG PACE", &avg_pace.map(fmt_pace).unwrap_or_else(|| "—".into()), "min/km", None));
-    rows.push_str(&stat("LONGEST RUN", &format!("{:.1}", r.longest_run_km), "km", None));
-    rows.push_str(&stat("BIGGEST CLIMB", &format!("{:.0}", r.biggest_climb_m), "m", Some("elevation gained")));
-    rows.push_str(&stat("FASTEST 5K", &r.fastest_5k_min.map(fmt_duration).unwrap_or_else(|| "—".into()), "", fastest_5k_sub.as_deref()));
-    rows.push_str(&stat(
-        "BEST MONTH",
-        &r.best_month.map(|(_, km)| format!("{km:.0}")).unwrap_or_else(|| "—".into()),
-        "km",
-        best_month_name,
-    ));
+    let avg_run = if r.runs > 0 { r.distance_km / r.runs as f64 } else { 0.0 };
+    let rows_vec = [
+        stat("DISTANCE", &format!("{:.0}", r.distance_km), "km", None),
+        stat("RUNS", &r.runs.to_string(), "runs", None),
+        stat("TIME", &format!("{hours:.1}"), "hours", Some(&time_sub)),
+        stat("AVG PACE", &avg_pace.map(fmt_pace).unwrap_or_else(|| "—".into()), "min/km", None),
+        stat("LONGEST RUN", &format!("{:.1}", r.longest_run_km), "km", None),
+        stat("AVG LENGTH", &format!("{avg_run:.1}"), "km", None),
+        stat("BIGGEST CLIMB", &format!("{:.0}", r.biggest_climb_m), "m", Some("elevation gained")),
+        stat("FASTEST 5K", &r.fastest_5k_min.map(fmt_duration).unwrap_or_else(|| "—".into()), "", fastest_5k_sub.as_deref()),
+        stat(
+            "BEST MONTH",
+            &r.best_month.map(|(_, km)| format!("{km:.0}")).unwrap_or_else(|| "—".into()),
+            "km",
+            best_month_name,
+        ),
+    ];
+    let rows = rows_vec.concat();
 
     format!(
         "<div class=\"run-year-group{modifier}\"><p class=\"run-year\">{year} <span class=\"run-year-sub\">{runs} runs · {km:.0} km</span></p><div class=\"run-stats\">{rows}</div></div>",
