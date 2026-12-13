@@ -235,6 +235,18 @@ h2.title {
   margin: 0 1rem;
   text-align: center;
   text-wrap: balance;
+  scroll-margin-top: 1.5rem;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.15em;
+    }
+  }
 }
 
 footer {
