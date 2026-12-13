@@ -61,6 +61,8 @@ struct Review {
     fastest_5k_min: Option<f64>,
     months: [f64; 12],
     best_month: Option<(u32, f64)>,
+    vo2max_sum: f64,
+    vo2max_count: u32,
 }
 
 fn load_runs(conn: &Connection, year: i32) -> Result<Vec<Run>> {
@@ -108,6 +110,17 @@ fn load_runs(conn: &Connection, year: i32) -> Result<Vec<Run>> {
     Ok(out)
 }
 
+fn load_vo2max(conn: &Connection, year: i32) -> Result<(f64, u32)> {
+    let (sum, count): (Option<f64>, u32) = conn.query_row(
+        "SELECT SUM(numeric_value), COUNT(*) FROM records
+         WHERE type = 'HKQuantityTypeIdentifierVO2Max'
+           AND substr(start_date, 1, 4) = ?1",
+        [year.to_string()],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    Ok((sum.unwrap_or(0.0), count))
+}
+
 fn review(runs: &[Run]) -> Review {
     let mut r = Review::default();
     for run in runs {
@@ -150,18 +163,15 @@ fn esc(s: &str) -> String {
 }
 
 const MONTH_LETTERS: [&str; 12] = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
-const MONTH_NAMES: [&str; 12] = [
-    "January", "February", "March", "April", "May", "June", "July", "August", "September",
-    "October", "November", "December",
-];
 
 fn stat(label: &str, value: &str, unit: &str, sub: Option<&str>) -> String {
+    let unit_span = if unit.is_empty() { String::new() } else { format!("<span class=\"run-stat-unit\">{}</span>", esc(unit)) };
     let mut s = format!(
         "<div class=\"run-stat\"><span class=\"run-stat-label\">{label}</span>\
-         <span class=\"run-stat-value\">{value}<span class=\"run-stat-unit\">{unit}</span></span>",
+         <span class=\"run-stat-value\">{value}{unit_span}</span>",
         label = esc(label),
         value = esc(value),
-        unit = esc(unit),
+        unit_span = unit_span,
     );
     if let Some(sub) = sub {
         let _ = write!(s, "<span class=\"run-stat-sub\">{}</span>", esc(sub));
@@ -173,10 +183,11 @@ fn stat(label: &str, value: &str, unit: &str, sub: Option<&str>) -> String {
 fn year_grid(year: i32, r: &Review, modifier: &str) -> String {
     let avg_pace = if r.distance_km > 0.0 { Some(r.time_min / r.distance_km) } else { None };
     let hours = r.time_min / 60.0;
-    let best_month_name = r.best_month.map(|(m, _)| MONTH_NAMES[(m - 1) as usize]);
     let fastest_5k_sub = r.fastest_5k_min.map(|d| format!("{} /km", fmt_pace(d / 5.0)));
     let time_sub = format!("{} min total", r.time_min.round() as i64);
 
+    let avg_vo2max = (r.vo2max_count > 0).then(|| r.vo2max_sum / r.vo2max_count as f64);
+    let vo2max_sub = (r.vo2max_count > 0).then(|| format!("{} readings", r.vo2max_count));
     let avg_run = if r.runs > 0 { r.distance_km / r.runs as f64 } else { 0.0 };
     let rows_vec = [
         stat("DISTANCE", &format!("{:.0}", r.distance_km), "km", None),
@@ -188,10 +199,10 @@ fn year_grid(year: i32, r: &Review, modifier: &str) -> String {
         stat("BIGGEST CLIMB", &format!("{:.0}", r.biggest_climb_m), "m", Some("elevation gained")),
         stat("FASTEST 5K", &r.fastest_5k_min.map(fmt_duration).unwrap_or_else(|| "—".into()), "", fastest_5k_sub.as_deref()),
         stat(
-            "BEST MONTH",
-            &r.best_month.map(|(_, km)| format!("{km:.0}")).unwrap_or_else(|| "—".into()),
-            "km",
-            best_month_name,
+            "VO₂MAX",
+            &avg_vo2max.map(|v| format!("{v:.1}")).unwrap_or_else(|| "—".into()),
+            "",
+            vo2max_sub.as_deref(),
         ),
     ];
     let rows = rows_vec.concat();
@@ -247,10 +258,16 @@ fn main() -> Result<()> {
             let conn = Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
                 .with_context(|| format!("opening {}", db.display()))?;
             let runs = load_runs(&conn, year)?;
-            let r = review(&runs);
+            let mut r = review(&runs);
+            let (vsum, vcount) = load_vo2max(&conn, year)?;
+            r.vo2max_sum = vsum;
+            r.vo2max_count = vcount;
             let prev_year = year - 1;
             let prev_runs = load_runs(&conn, prev_year)?;
-            let p = review(&prev_runs);
+            let mut p = review(&prev_runs);
+            let (psum, pcount) = load_vo2max(&conn, prev_year)?;
+            p.vo2max_sum = psum;
+            p.vo2max_count = pcount;
             println!("{}", render_html(year, &r, prev_year, &p));
             eprintln!("running-tile: {year}: {} runs, {:.1} km", r.runs, r.distance_km);
         }
