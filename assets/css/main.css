@@ -436,7 +436,7 @@ section.running {
   }
 
   .run-year-group {
-    margin: 1.5rem 0;
+    margin: 0 0 1.5rem;
 
     &.run-year-group-prev {
       opacity: 0.8;
@@ -447,7 +447,7 @@ section.running {
     font-size: 2rem;
     font-weight: 800;
     line-height: 1.1;
-    margin: 0 0 0.6rem;
+    margin: 2.5rem 0 0.6rem;
     font-variation-settings: "wght" 800;
     letter-spacing: -0.02em;
 

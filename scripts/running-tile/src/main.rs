@@ -208,7 +208,7 @@ fn year_grid(year: i32, r: &Review, modifier: &str) -> String {
     let rows = rows_vec.concat();
 
     format!(
-        "<div class=\"run-year-group{modifier}\"><p class=\"run-year\">{year} <span class=\"run-year-sub\">{runs} runs · {km:.0} km</span></p><div class=\"run-stats\">{rows}</div></div>",
+        "<div class=\"run-year-group{modifier}\"><h2 class=\"run-year\">{year} <span class=\"run-year-sub\">{runs} runs · {km:.0} km</span></h2><div class=\"run-stats\">{rows}</div></div>",
         year = year,
         runs = r.runs,
         km = r.distance_km,
