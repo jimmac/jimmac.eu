@@ -37,7 +37,7 @@ text = path.read_text()
 section = f"""  <!-- running:start -->
   <section class="running">
     <h2 class="title" id="running"><a href="#running">Running</a></h2>
-    <p>I maintain my shitty body by running frequently&hellip;</p>
+    <p>I maintain my <a href="https://youtu.be/8FF4Yz2OgP0?si=uU93Gu9iFbWRP2zM&t=148">shitty body</a> by running frequently&hellip;</p>
 {fragment}
   </section>
   <!-- running:end -->"""
