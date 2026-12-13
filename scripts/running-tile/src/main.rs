@@ -1,0 +1,212 @@
+//! Render a compact "year in running" summary as an HTML fragment from an
+//! Apple Health SQLite silo. Styling lives in assets/css/main.css (`section.running`).
+
+use std::fmt::Write as _;
+use std::path::PathBuf;
+
+use anyhow::{Context, Result};
+use chrono::{Datelike, Utc};
+use clap::Parser;
+use rusqlite::Connection;
+
+use apple_health::util::{parse_apple_date, parse_elevation_meters};
+
+#[derive(Parser)]
+#[command(about = "Generate an HTML fragment with a yearly running summary")]
+struct Cli {
+    /// Path to the SQLite database produced by apple-health-import
+    #[arg(long)]
+    db: PathBuf,
+    /// Year to summarize (defaults to the current year)
+    #[arg(long)]
+    year: Option<i32>,
+}
+
+struct Run {
+    start: chrono::DateTime<chrono::FixedOffset>,
+    duration_min: f64,
+    distance_km: f64,
+    energy_kcal: f64,
+    elevation_m: Option<f64>,
+}
+
+#[derive(Default)]
+struct Review {
+    runs: u32,
+    distance_km: f64,
+    time_min: f64,
+    energy_kcal: f64,
+    longest_run_km: f64,
+    biggest_climb_m: f64,
+    fastest_5k_min: Option<f64>,
+    months: [f64; 12],
+    best_month: Option<(u32, f64)>,
+}
+
+fn load_runs(conn: &Connection, year: i32) -> Result<Vec<Run>> {
+    let mut stmt = conn.prepare(
+        "SELECT w.start_date, w.duration, w.total_energy_burned,
+                COALESCE((SELECT ws.sum FROM workout_statistics ws
+                          WHERE ws.workout_id = w.id
+                            AND ws.type = 'HKQuantityTypeIdentifierDistanceWalkingRunning'
+                          ORDER BY ws.sum DESC LIMIT 1), w.total_distance, 0),
+                COALESCE((SELECT ws.unit FROM workout_statistics ws
+                          WHERE ws.workout_id = w.id
+                            AND ws.type = 'HKQuantityTypeIdentifierDistanceWalkingRunning'
+                          ORDER BY ws.sum DESC LIMIT 1), w.total_distance_unit, 'km'),
+                (SELECT m.value FROM workout_metadata m
+                  WHERE m.workout_id = w.id AND m.key = 'HKElevationAscended')
+         FROM workouts w
+         WHERE w.workout_activity_type = 'HKWorkoutActivityTypeRunning'",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, Option<f64>>(1)?.unwrap_or(0.0),
+            row.get::<_, Option<f64>>(2)?.unwrap_or(0.0),
+            row.get::<_, Option<f64>>(3)?.unwrap_or(0.0),
+            row.get::<_, String>(4)?,
+            row.get::<_, Option<String>>(5)?,
+        ))
+    })?;
+    let mut out = Vec::new();
+    for r in rows {
+        let (start_s, duration_min, energy_kcal, dist, unit, elev) = r?;
+        let Ok(start) = parse_apple_date(&start_s) else { continue };
+        if start.year() != year {
+            continue;
+        }
+        let distance_km = if unit.eq_ignore_ascii_case("mi") { dist * 1.609344 } else { dist };
+        out.push(Run {
+            start,
+            duration_min,
+            distance_km,
+            energy_kcal,
+            elevation_m: elev.as_deref().and_then(parse_elevation_meters),
+        });
+    }
+    Ok(out)
+}
+
+fn review(runs: &[Run]) -> Review {
+    let mut r = Review::default();
+    for run in runs {
+        r.runs += 1;
+        r.distance_km += run.distance_km;
+        r.time_min += run.duration_min;
+        r.energy_kcal += run.energy_kcal;
+        r.longest_run_km = r.longest_run_km.max(run.distance_km);
+        if let Some(e) = run.elevation_m {
+            r.biggest_climb_m = r.biggest_climb_m.max(e);
+        }
+        if (4.75..=5.25).contains(&run.distance_km) {
+            r.fastest_5k_min = Some(r.fastest_5k_min.map_or(run.duration_min, |b: f64| b.min(run.duration_min)));
+        }
+        r.months[run.start.month0() as usize] += run.distance_km;
+    }
+    r.best_month = r
+        .months
+        .iter()
+        .enumerate()
+        .filter(|(_, km)| **km > 0.0)
+        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+        .map(|(i, km)| (i as u32 + 1, *km));
+    r
+}
+
+fn fmt_pace(min_per_km: f64) -> String {
+    let mins = min_per_km.floor();
+    let secs = ((min_per_km - mins) * 60.0).round();
+    format!("{}:{:02}", mins as i64, secs as i64)
+}
+
+fn fmt_duration(minutes: f64) -> String {
+    let total = (minutes * 60.0).round() as i64;
+    format!("{}:{:02}", total / 60, total % 60)
+}
+
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+const MONTH_LETTERS: [&str; 12] = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+const MONTH_NAMES: [&str; 12] = [
+    "January", "February", "March", "April", "May", "June", "July", "August", "September",
+    "October", "November", "December",
+];
+
+fn stat(label: &str, value: &str, unit: &str, sub: Option<&str>) -> String {
+    let mut s = format!(
+        "<div class=\"run-stat\"><span class=\"run-stat-label\">{label}</span>\
+         <span class=\"run-stat-value\">{value}<span class=\"run-stat-unit\">{unit}</span></span>",
+        label = esc(label),
+        value = esc(value),
+        unit = esc(unit),
+    );
+    if let Some(sub) = sub {
+        let _ = write!(s, "<span class=\"run-stat-sub\">{}</span>", esc(sub));
+    }
+    s.push_str("</div>");
+    s
+}
+
+fn render_html(year: i32, r: &Review) -> String {
+    let avg_pace = if r.distance_km > 0.0 { Some(r.time_min / r.distance_km) } else { None };
+    let hours = r.time_min / 60.0;
+    let best_month_name = r.best_month.map(|(m, _)| MONTH_NAMES[(m - 1) as usize]);
+    let fastest_5k_sub = r.fastest_5k_min.map(|d| format!("{} /km", fmt_pace(d / 5.0)));
+    let time_sub = format!("{} min total", r.time_min.round() as i64);
+
+    let mut stats = String::new();
+    stats.push_str(&stat("DISTANCE", &format!("{:.0}", r.distance_km), "km", None));
+    stats.push_str(&stat("RUNS", &r.runs.to_string(), "runs", None));
+    stats.push_str(&stat("TIME", &format!("{hours:.1}"), "hours", Some(&time_sub)));
+    stats.push_str(&stat("AVG PACE", &avg_pace.map(fmt_pace).unwrap_or_else(|| "—".into()), "min/km", None));
+    stats.push_str(&stat("LONGEST RUN", &format!("{:.1}", r.longest_run_km), "km", None));
+    stats.push_str(&stat("BIGGEST CLIMB", &format!("{:.0}", r.biggest_climb_m), "m", Some("elevation gained")));
+    stats.push_str(&stat("FASTEST 5K", &r.fastest_5k_min.map(fmt_duration).unwrap_or_else(|| "—".into()), "", fastest_5k_sub.as_deref()));
+    stats.push_str(&stat(
+        "BEST MONTH",
+        &r.best_month.map(|(_, km)| format!("{km:.0}")).unwrap_or_else(|| "—".into()),
+        "km",
+        best_month_name,
+    ));
+
+    let max_km = r.months.iter().cloned().fold(0.0_f64, f64::max).max(1.0);
+    let best_idx = r.best_month.map(|(m, _)| (m - 1) as usize);
+    let mut bars = String::new();
+    for (i, km) in r.months.iter().enumerate() {
+        let pct = km / max_km * 100.0;
+        let best = Some(i) == best_idx;
+        let _ = write!(
+            bars,
+            "<div class=\"run-bar{best}\" style=\"--h: {pct:.2}%\" title=\"{km:.0} km\"><span class=\"run-bar-value\">{value}</span><span class=\"run-bar-month\">{m}</span></div>",
+            best = if best { " is-best" } else { "" },
+            value = if best { format!("{km:.0} km") } else { String::new() },
+            m = MONTH_LETTERS[i],
+        );
+    }
+
+    format!(
+        "<p class=\"run-year\">{year}</p>\n\
+         <p class=\"run-subtitle\">My running year — {runs} runs, {km:.0} km</p>\n\
+         <div class=\"run-stats\">{stats}</div>\n\
+         <p class=\"run-chart-label\">DISTANCE PER MONTH</p>\n\
+         <div class=\"run-chart\" role=\"img\" aria-label=\"Distance per month, {year}\">{bars}</div>",
+        year = year,
+        runs = r.runs,
+        km = r.distance_km,
+    )
+}
+
+fn main() -> Result<()> {
+    let cli = Cli::parse();
+    let year = cli.year.unwrap_or_else(|| Utc::now().year());
+    let conn = Connection::open_with_flags(&cli.db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .with_context(|| format!("opening {}", cli.db.display()))?;
+    let runs = load_runs(&conn, year)?;
+    let r = review(&runs);
+    println!("{}", render_html(year, &r));
+    eprintln!("running-tile: {year}: {} runs, {:.1} km", r.runs, r.distance_km);
+    Ok(())
+}

@@ -411,6 +411,136 @@ section.intro, section.backburner {
   }
 }
 
+section.running {
+  max-width: 600px;
+  margin: 2rem auto 2rem;
+  padding: 0 2rem;
+
+  p {
+    color: var(--fg-secondary);
+    margin-bottom: 1rem;
+  }
+
+  .run-year {
+    font-size: 3.5rem;
+    font-weight: 800;
+    line-height: 1;
+    margin: 1.5rem 0 0.25rem;
+    font-variation-settings: "wght" 800;
+    letter-spacing: -0.02em;
+  }
+
+  .run-subtitle {
+    color: var(--fg-secondary);
+    margin: 0 0 1.25rem;
+  }
+
+  .run-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .run-stat {
+    background: var(--bg-secondary);
+    border-radius: 14px;
+    padding: 0.6rem 0.7rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .run-stat-label {
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .run-stat-value {
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.15;
+    font-variation-settings: "wght" 800;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .run-stat-unit {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--fg-secondary);
+    margin-inline-start: 0.25rem;
+    letter-spacing: 0;
+  }
+
+  .run-stat-sub {
+    font-size: 0.6875rem;
+    color: var(--fg-secondary);
+  }
+
+  .run-chart-label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--fg-secondary);
+    margin: 0 0 0.5rem;
+  }
+
+  .run-chart {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 0.5rem;
+    align-items: end;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.75rem;
+  }
+
+  .run-bar {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    align-items: center;
+    height: 9rem;
+
+    &::before {
+      content: "";
+      display: block;
+      width: 100%;
+      max-width: 2.25rem;
+      height: var(--h, 0%);
+      min-height: 3px;
+      border-radius: 5px 5px 0 0;
+      background: var(--blue2);
+    }
+
+    &.is-best::before {
+      background: var(--accent);
+    }
+  }
+
+  .run-bar-value {
+    position: absolute;
+    bottom: calc(var(--h, 0%) + 4px);
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .run-bar-month {
+    position: absolute;
+    top: 100%;
+    padding-top: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--fg-secondary);
+  }
+}
+
 section.backburner {
   margin-bottom: 3rem;
   color: var(--fg-secondary);
