@@ -10,24 +10,22 @@ SITE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HEALTH_DIR="${HEALTH_EXPORT_DIR:-/home/jimmac/Documents/pers/health/2026/export/apple_health_export}"
 EXPORT_XML="$HEALTH_DIR/export.xml"
 DB="${HEALTH_DB:-/home/jimmac/Documents/pers/health/2026/apple_health.db}"
-PARSER_DIR="/home/jimmac/src/git/apple-health/apple-health-parser"
 YEAR="${RUNNING_YEAR:-$(date +%Y)}"
-
-if [[ ! -f "$EXPORT_XML" ]]; then
-  echo "error: export not found at $EXPORT_XML" >&2
-  exit 1
-fi
 
 # 1. (Re)build the SQLite silo if missing or stale.
 if [[ ! -f "$DB" || "$EXPORT_XML" -nt "$DB" ]]; then
+  if [[ ! -f "$EXPORT_XML" ]]; then
+    echo "error: export not found at $EXPORT_XML" >&2
+    exit 1
+  fi
   echo "Importing $EXPORT_XML -> $DB (this can take a few minutes)..."
-  cargo run --release --manifest-path "$PARSER_DIR/Cargo.toml" --bin apple-health-import -- "$EXPORT_XML" "$DB"
+  cargo run --release --manifest-path "$SITE_DIR/scripts/running-tile/Cargo.toml" -- import "$EXPORT_XML" "$DB"
 else
   echo "Silo $DB is up to date."
 fi
 
 RUNNING_HTML="$(cargo run --release --quiet --manifest-path "$SITE_DIR/scripts/running-tile/Cargo.toml" -- \
-  --db "$DB" --year "$YEAR")"
+  tile --db "$DB" --year "$YEAR")"
 
 # 3. Splice the running section into now.html between the markers.
 python3 - "$SITE_DIR/now.html" "$YEAR" "$RUNNING_HTML" <<'EOF'

@@ -6,8 +6,8 @@ description = "Generate an SVG 'year in running' tile for jimmac.eu from the App
 license = "MIT"
 
 [dependencies]
-apple-health = { path = "/home/jimmac/src/git/apple-health/apple-health-parser" }
 rusqlite = { version = "0.32", features = ["bundled"] }
+quick-xml = "0.36"
 chrono = { version = "0.4", features = ["clock"] }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }

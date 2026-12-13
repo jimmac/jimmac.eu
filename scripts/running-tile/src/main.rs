@@ -6,20 +6,40 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use chrono::{Datelike, Utc};
-use clap::Parser;
+use clap::{Parser, Subcommand};
 use rusqlite::Connection;
 
-use apple_health::util::{parse_apple_date, parse_elevation_meters};
+mod parser;
+mod schema;
+mod util;
+
+use util::{parse_apple_date, parse_elevation_meters};
 
 #[derive(Parser)]
-#[command(about = "Generate an HTML fragment with a yearly running summary")]
+#[command(about = "Import the Apple Health export and render a year-in-running HTML fragment")]
 struct Cli {
-    /// Path to the SQLite database produced by apple-health-import
-    #[arg(long)]
-    db: PathBuf,
-    /// Year to summarize (defaults to the current year)
-    #[arg(long)]
-    year: Option<i32>,
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// Import export.xml into a SQLite silo (overwritten if it exists)
+    Import {
+        /// Path to export.xml (inside apple_health_export/)
+        xml: PathBuf,
+        /// Output SQLite database path
+        db: PathBuf,
+    },
+    /// Print an HTML fragment with a yearly running summary
+    Tile {
+        /// Path to the SQLite database produced by `import`
+        #[arg(long)]
+        db: PathBuf,
+        /// Year to summarize (defaults to the current year)
+        #[arg(long)]
+        year: Option<i32>,
+    },
 }
 
 struct Run {
@@ -214,15 +234,26 @@ fn render_html(year: i32, r: &Review, prev_year: i32, p: &Review) -> String {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    let year = cli.year.unwrap_or_else(|| Utc::now().year());
-    let conn = Connection::open_with_flags(&cli.db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .with_context(|| format!("opening {}", cli.db.display()))?;
-    let runs = load_runs(&conn, year)?;
-    let r = review(&runs);
-    let prev_year = year - 1;
-    let prev_runs = load_runs(&conn, prev_year)?;
-    let p = review(&prev_runs);
-    println!("{}", render_html(year, &r, prev_year, &p));
-    eprintln!("running-tile: {year}: {} runs, {:.1} km", r.runs, r.distance_km);
+    match cli.cmd {
+        Cmd::Import { xml, db } => {
+            let stats = parser::import_file(&xml, &db)?;
+            println!(
+                "Import complete:\n  records:             {}\n  workouts:            {}\n  workout statistics:  {}\n  workout routes:      {}",
+                stats.records, stats.workouts, stats.workout_statistics, stats.workout_routes,
+            );
+        }
+        Cmd::Tile { db, year } => {
+            let year = year.unwrap_or_else(|| Utc::now().year());
+            let conn = Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+                .with_context(|| format!("opening {}", db.display()))?;
+            let runs = load_runs(&conn, year)?;
+            let r = review(&runs);
+            let prev_year = year - 1;
+            let prev_runs = load_runs(&conn, prev_year)?;
+            let p = review(&prev_runs);
+            println!("{}", render_html(year, &r, prev_year, &p));
+            eprintln!("running-tile: {year}: {} runs, {:.1} km", r.runs, r.distance_km);
+        }
+    }
     Ok(())
 }
